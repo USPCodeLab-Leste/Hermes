@@ -1,3 +1,5 @@
+> Para **desenvolver**, use `make up` na raiz do repositório ([instruções](../README.md#como-rodar)). Este arquivo descreve o Docker Compose desta pasta, com nginx, usado em produção.
+
 ## ▶️ Como rodar o projeto
 
 <br>

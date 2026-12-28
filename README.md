@@ -29,6 +29,57 @@ O **Hermes** (em referência ao deus mensageiro) é uma plataforma web que atua 
 
 <br>
 
+## Como rodar
+
+Você precisa do **Docker** (com Docker Compose v2.20 ou mais novo) e do **make**. No Windows, use o WSL 2.
+
+```bash
+git clone https://github.com/USPCodeLab-Leste/Hermes.git
+cd Hermes
+make up
+```
+
+A primeira vez demora alguns minutos. Depois disso, front e API recarregam sozinhos quando você salva um arquivo.
+
+| O que | Onde |
+| --- | --- |
+| Front | http://localhost:5173 |
+| API | http://localhost:3000 |
+| Swagger | http://localhost:3000/docs |
+
+O banco já vem com dados de exemplo. A senha dos dois usuários é `hermes1234`:
+
+- **Admin:** `admin.demo@usp.br`
+- **Aluno:** `aluno.demo@usp.br`
+
+### Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `make up` | Sobe tudo. Rode de novo se o `package.json` mudar |
+| `make down` | Para tudo e mantém os dados |
+| `make logs s=backend` | Acompanha os logs de um serviço (`db`, `backend` ou `frontend`) |
+| `make seed` | Recria os dados de exemplo, com datas atualizadas |
+| `make db-reset` | **Apaga** o banco local e recria. Necessário quando o `init.sql` muda |
+| `make psql` | Abre o banco no terminal |
+
+Sem o make, o equivalente a `make up` é `docker compose up -d --build --renew-anon-volumes --wait`.
+
+### Configuração (opcional)
+
+Nenhum `.env` é necessário. Para mudar algo, copie o `.env.example` da raiz para `.env` e rode `make up`:
+
+- **Porta ocupada:** mude `DB_PORT`, `API_PORT` ou `WEB_PORT`.
+- **E-mails:** sem `RESEND_API_KEY`, os links de verificação e de redefinição de senha aparecem em `make logs s=backend`.
+- **Criar eventos pela interface:** o banner é obrigatório e precisa de uma chave do [imgbb](https://api.imgbb.com) em `VITE_IMG_API_KEY`.
+- **Hot reload não funciona:** use `USE_POLLING=true`.
+
+O ambiente da raiz não lê as configurações de banco, URLs e e-mail do `backend/.env`.
+
+Para produção, veja o [README do back-end](backend/README.md). Para o app, veja o [README do mobile](mobile/README.md).
+
+<br>
+
 ## Fluxo de Branches
 
 - **Branch principal:** main

@@ -7,6 +7,11 @@ import { cookieOptions } from "../services/cookies.service.js"
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// Para onde o link do e-mail de verificação leva depois de confirmar a conta
+const siteUrl = process.env.NODE_ENV === "development" && process.env.FRONT_URL
+  ? process.env.FRONT_URL
+  : "https://portalhermes.app";
+
 class AuthController {
 
   async register(req, res) {
@@ -138,7 +143,7 @@ class AuthController {
         return res.status(400).json({ error: "Usuário não encontrado"} );
       }
     
-      return res.redirect("https://portalhermes.app/auth/login?verified=true");
+      return res.redirect(`${siteUrl}/auth/login?verified=true`);
     
     } catch (err) {
       if (err.name === "TokenExpiredError") {

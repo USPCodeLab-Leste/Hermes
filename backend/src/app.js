@@ -48,7 +48,7 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`-------- Servidor rodando em ${process.env.NODE_ENV} --------`);
   console.log(`------------------------------------------------`);
-  console.log(` Listening on   -> http://localhost`);
-  console.log(` Documentation  -> http://localhost/docs`);
+  console.log(` Listening on   -> ${backUrl}`);
+  console.log(` Documentation  -> ${backUrl}/docs`);
   console.log(`------------------------------------------------`);
 });
