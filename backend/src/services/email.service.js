@@ -1,6 +1,8 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Em desenvolvimento, sem chave do Resend, os links vão para o log em vez do e-mail.
+const logOnly = process.env.NODE_ENV === "development" && !process.env.RESEND_API_KEY;
+const resend = logOnly ? null : new Resend(process.env.RESEND_API_KEY);
 const baseUrl = process.env.BASE_URL;
 
 const IMG_URL = "https://i.ibb.co/twygqLLZ/logo-pequena-padding.png";
@@ -8,6 +10,11 @@ const IMG_URL = "https://i.ibb.co/twygqLLZ/logo-pequena-padding.png";
 export async function sendVerificationEmail(userEmail,token) {
 
     const verificationLink = `${baseUrl}/auth/verify-email?token=${token}`;
+
+    if (logOnly) {
+        console.log(`[email] Verificação de ${userEmail}: ${verificationLink}`);
+        return;
+    }
 
     const { data, error } = await resend.emails.send({
         from: "Sistema Hermes <no-reply@portalhermes.app>",
@@ -128,6 +135,11 @@ export async function sendResetPasswordEmail(userEmail, token) {
     const url = process.env.FRONT_URL;
   
     const resetLink = `${url}/auth/reset-password?token=${token}`;
+
+    if (logOnly) {
+        console.log(`[email] Redefinição de senha de ${userEmail}: ${resetLink}`);
+        return;
+    }
 
     const { data, error } = await resend.emails.send({
         from: "Sistema Hermes <no-reply@portalhermes.app>",

@@ -1,0 +1,92 @@
+# Ambiente de DESENVOLVIMENTO completo: banco, API e front, com hot reload.
+# Uso: `make up` (veja `make help`). Produção usa backend/docker-compose.yml.
+#
+# Tudo tem valor padrão, então o .env é opcional. Para mudar algo, copie
+# .env.example para .env nesta pasta.
+
+name: hermes
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hermes
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Só roda com o banco vazio. Mudou o init.sql? Use `make db-reset`.
+      - ./backend/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Via TCP: durante o init.sql o Postgres só atende pelo socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d hermes"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/dev.Dockerfile
+    command: sh -c "node src/seed.js --if-empty && npm run dev"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      BASE_URL: http://localhost:${API_PORT:-3000}
+      FRONT_URL: http://localhost:${WEB_PORT:-5173}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: hermes
+      # Segredos públicos, só para desenvolvimento.
+      ACCESS_TOKEN_SECRET: dev-access-token-secret
+      ACCESS_TOKEN_SECRET_REFRESH: dev-refresh-token-secret
+      JWT_EMAIL_SECRET: dev-email-token-secret
+      ENABLE_SUPERADMIN_ROUTES: ${ENABLE_SUPERADMIN_ROUTES:-false}
+      # Vazio: os links dos e-mails aparecem no log (`make logs s=backend`).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CHOKIDAR_USEPOLLING: ${USE_POLLING:-false}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - ./backend:/app
+      # Mantém o node_modules da imagem, em vez do (possivelmente vazio) do host.
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/docs/"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/dev.Dockerfile
+    command: npm run dev -- --port 5173 --strictPort
+    environment:
+      VITE_BASE_URL: http://localhost:${API_PORT:-3000}
+      # Sem valor de propósito: só é repassada se existir no .env da raiz.
+      VITE_IMG_API_KEY:
+      CHOKIDAR_USEPOLLING: ${USE_POLLING:-false}
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+volumes:
+  db-data:
